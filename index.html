@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cave Lantern</title>
+  <!-- ==================== CSS STYLES ==================== -->
+  <style>
+    :root {
+      --bg-void: #060711;
+      --bg-panel: #0e1226;
+      --border-glow: rgba(255, 174, 79, 0.28);
+      --text-main: #eef2ff;
+      --text-muted: #98a2c7;
+      --accent-amber: #ff9e3d;
+      --accent-gold: #ffd166;
+      --accent-danger: #ff4d6d;
+      --accent-ok: #38e58d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 25%, #121733 0%, #070914 65%, #04050b 100%);
+      color: var(--text-main);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 1000px;
+      padding: 8px 12px;
+    }
+
+    #top-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 10px var(--accent-amber);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.ui-btn {
+      background: rgba(20, 26, 54, 0.92);
+      color: var(--text-main);
+      border: 1px solid var(--border-glow);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button.ui-btn:hover {
+      background: rgba(34, 44, 88, 0.95);
+      border-color: var(--accent-amber);
+    }
+
+    button.ui-btn:active {
+      transform: scale(0.97);
+    }
+
+    button.ui-btn.primary {
+      background: linear-gradient(135deg, #ff8c24, #e85d04);
+      color: #090b14;
+      border: none;
+      box-shadow: 0 0 18px rgba(255, 140, 36, 0.35);
+    }
+
+    button.ui-btn.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    #canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 960 / 600;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(130, 155, 255, 0.22);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 145, 45, 0.08);
+      background: #05060e;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 8, 19, 0.86);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    .overlay-screen.active {
+      display: flex;
+    }
+
+    .overlay-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(19, 24, 49, 0.95), rgba(10, 13, 28, 0.98));
+      border: 1px solid rgba(255, 180, 90, 0.25);
+      border-radius: 14px;
+      padding: 26px 28px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .overlay-card h1, .overlay-card h2 {
+      margin: 0 0 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .overlay-card h1 {
+      font-size: 32px;
+      color: var(--accent-gold);
+      text-shadow: 0 0 22px rgba(255, 165, 50, 0.35);
+    }
+
+    .overlay-card h2 {
+      font-size: 26px;
+      color: var(--accent-gold);
+    }
+
+    .overlay-card p {
+      margin: 8px 0;
+      color: var(--text-muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 16px 0 20px;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .key-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text-main);
+    }
+
+    .key-item span {
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .breakdown-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 14px 0 20px;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .breakdown-row:last-child {
+      border-bottom: none;
+      color: var(--accent-gold);
+      font-weight: 700;
+      font-size: 16px;
+      padding-top: 9px;
+    }
+
+    .breakdown-row strong {
+      color: var(--text-main);
+    }
+
+    /* Touch controls shown on touch / small screens */
+    #touch-controls {
+      display: none;
+      width: 100%;
+      max-width: 960px;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+      #touch-controls {
+        display: flex;
+      }
+      #top-bar .hint-text {
+        display: none;
+      }
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+    }
+
+    .touch-btn {
+      background: rgba(20, 27, 56, 0.9);
+      border: 1px solid rgba(255, 180, 90, 0.3);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .touch-btn.active, .touch-btn:active {
+      background: rgba(255, 158, 61, 0.35);
+      border-color: var(--accent-gold);
+    }
+
+    #boost-touch-btn {
+      height: 64px;
+      padding: 0 22px;
+      border-radius: 14px;
+      background: rgba(255, 140, 36, 0.2);
+      border: 1px solid var(--accent-amber);
+      color: var(--accent-gold);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="top-bar">
+      <div class="brand-title"><span class="brand-dot"></span>Cave Lantern</div>
+      <div class="hint-text">Move: WASD / Arrows &nbsp;|&nbsp; Boost Light: Hold SPACE / Shift &nbsp;|&nbsp; Restart: R</div>
+      <div class="controls-bar">
+        <button id="muteBtn" class="ui-btn" type="button">Sound: ON</button>
+        <button id="restartBtn" class="ui-btn" type="button">Restart (R)</button>
+      </div>
+    </div>
+
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+      <!-- TITLE SCREEN -->
+      <div id="titleScreen" class="overlay-screen active">
+        <div class="overlay-card">
+          <h1>CAVE LANTERN</h1>
+          <p>Navigate pitch-black caverns, uncover hidden caches with your lantern boost, and reach the exit before fuel or time runs out.</p>
+          <div class="key-grid">
+            <div class="key-item"><span>WASD / ARROWS</span> — Move explorer</div>
+            <div class="key-item"><span>HOLD SPACE / SHIFT</span> — 1.6x light, 3x fuel burn</div>
+            <div class="key-item"><span>FUEL CANISTERS</span> — +20 fuel &amp; +10 pts</div>
+            <div class="key-item"><span>BOOST REVEAL</span> — +25 pts per hidden find</div>
+          </div>
+          <button id="startBtn" class="ui-btn primary" type="button" style="padding: 10px 28px; font-size: 15px;">Start Expedition</button>
+        </div>
+      </div>
+
+      <!-- LEVEL COMPLETE SCREEN -->
+      <div id="levelCompleteScreen" class="overlay-screen">
+        <div class="overlay-card">
+          <h2>CAVERN CLEARED</h2>
+          <p id="lvlCompleteSub">Level 1 complete! Deeper tunnels ahead with bats, stalactites, and pits.</p>
+          <div class="breakdown-box" id="lvlCompleteBreakdown"></div>
+          <button id="nextLevelBtn" class="ui-btn primary" type="button" style="padding: 10px 26px; font-size: 14px;">Next Level</button>
+        </div>
+      </div>
+
+      <!-- WIN SCREEN -->
+      <div id="winScreen" class="overlay-screen">
+        <div class="overlay-card">
+          <h1>EXPEDITION COMPLETE</h1>
+          <p>You conquered the caverns and brought the lantern safely out of the depths.</p>
+          <div class="breakdown-box" id="winBreakdown"></div>
+          <button id="playAgainBtn" class="ui-btn primary" type="button" style="padding: 10px 26px; font-size: 14px;">Play Again</button>
+        </div>
+      </div>
+
+      <!-- LOSE SCREEN -->
+      <div id="loseScreen" class="overlay-screen">
+        <div class="overlay-card">
+          <h2 style="color: var(--accent-danger);">LANTERN EXTINGUISHED</h2>
+          <p id="loseReasonText">Reason goes here.</p>
+          <div class="breakdown-box" id="loseBreakdown"></div>
+          <button id="retryBtn" class="ui-btn primary" type="button" style="padding: 10px 26px; font-size: 14px;">Retry Level</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="touch-controls">
+      <div class="dpad">
+        <div></div>
+        <div class="touch-btn" data-key="KeyW">▲</div>
+        <div></div>
+        <div class="touch-btn" data-key="KeyA">◀</div>
+        <div class="touch-btn" data-key="KeyS">▼</div>
+        <div class="touch-btn" data-key="KeyD">▶</div>
+      </div>
+      <div id="boost-touch-btn" class="touch-btn" data-key="Space">BOOST</div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT GAME ENGINE ==================== -->
+  <script>
+  (() => {
+    "use strict";
+
+    // ==================== CONFIG & TUNABLE CONSTANTS ====================
+    const CONFIG = {
+      canvasWidth: 960,
+      canvasHeight: 600,
+      hudHeight: 54,
+
+      // Player
+      playerSpeed: 195,
+      playerRadius: 13,
+      invulnDuration: 1.0,
+      screenShakeDuration: 0.28,
+      screenShakeMagnitude: 8,
+
+      // Lantern & Fuel
+      maxFuel: 100,
+      baseFuelDrain: 3.2,        // fuel per second normally
+      boostFuelMultiplier: 3.0,  // 3x faster fuel drain when boosting
+      boostRadiusMultiplier: 1.6,// ~1.6x radius when boosting
+      baseLightRadius: 148,
+      minFuelRadiusFactor: 0.52, // shrinks smoothly down to 52% as fuel hits 0
+      zeroFuelGlowRadius: 34,    // tiny ember glow when fuel === 0
+      flickerThreshold: 25,      // flickers below 25% fuel
+      fuelPickupAmount: 20,
+
+      // Scoring
+      scoreTreasure: 100,
+      scoreFuel: 10,
+      scoreBoostReveal: 25,
+      timeBonusPerSec: 2,
+
+      // Level 2 Hazards
+      level2Lives: 3,
+      batPatrolSpeed: 72,
+      batSwarmSpeed: 158,
+      batDetectRadius: 270,
+      batRadius: 11,
+      stalactiteFallSpeed: 390,
+      stalactiteCycleDefault: 3.6,
+      stalactiteTelegraphTime: 1.05,
+      stalactiteRadius: 13,
+      pitRadius: 24,
+
+      // Pickups & Exit
+      itemRadius: 12,
+      exitRadius: 22
+    };
+
+    // ==================== WEB AUDIO SOUND ENGINE ====================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastBoostTick = 0;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, endFreq, duration, type = "sine", gainVal = 0.12, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      pickupTreasure() {
+        this.playTone(523.25, 783.99, 0.14, "triangle", 0.14, 0);
+        this.playTone(783.99, 1046.5, 0.18, "sine", 0.14, 0.08);
+      }
+
+      pickupFuel() {
+        this.playTone(330, 587.33, 0.16, "sine", 0.12, 0);
+      }
+
+      revealSecret() {
+        this.playTone(660, 990, 0.11, "sine", 0.07, 0);
+      }
+
+      boostPulse(nowSec) {
+        if (nowSec - this.lastBoostTick > 0.24) {
+          this.lastBoostTick = nowSec;
+          this.playTone(145, 115, 0.09, "sawtooth", 0.03, 0);
+        }
+      }
+
+      hit() {
+        this.playTone(190, 55, 0.26, "sawtooth", 0.18, 0);
+        this.playTone(110, 42, 0.3, "square", 0.1, 0.03);
+      }
+
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, null, 0.22, "triangle", 0.13, i * 0.1));
+      }
+
+      lose() {
+        const notes = [349.23, 311.13, 261.63, 174.61];
+        notes.forEach((n, i) => this.playTone(n, null, 0.25, "sawtooth", 0.1, i * 0.12));
+      }
+    }
+
+    // ==================== COLLISION HELPERS ====================
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function distSq(x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      return dx * dx + dy * dy;
+    }
+
+    function circleCircleCollide(x1, y1, r1, x2, y2, r2) {
+      const sumR = r1 + r2;
+      return distSq(x1, y1, x2, y2) <= sumR * sumR;
+    }
+
+    function circleRectResolve(circle, rect) {
+      const closestX = clamp(circle.x, rect.x, rect.x + rect.w);
+      const closestY = clamp(circle.y, rect.y, rect.y + rect.h);
+      const dx = circle.x - closestX;
+      const dy = circle.y - closestY;
+      const d2 = dx * dx + dy * dy;
+
+      if (d2 >= circle.r * circle.r) return false;
+
+      const d = Math.sqrt(d2);
+      if (d > 0.0001) {
+        const overlap = circle.r - d;
+        circle.x += (dx / d) * overlap;
+        circle.y += (dy / d) * overlap;
+      } else {
+        // Center is inside rect; push out along shallowest axis
+        const leftPen = Math.abs(circle.x - rect.x);
+        const rightPen = Math.abs(rect.x + rect.w - circle.x);
+        const topPen = Math.abs(circle.y - rect.y);
+        const botPen = Math.abs(rect.y + rect.h - circle.y);
+        const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+        if (minPen === leftPen) circle.x = rect.x - circle.r;
+        else if (minPen === rightPen) circle.x = rect.x + rect.w + circle.r;
+        else if (minPen === topPen) circle.y = rect.y - circle.r;
+        else circle.y = rect.y + rect.h + circle.r;
+      }
+      return true;
+    }
+
+    // ==================== LEVEL DATA DEFINITIONS ====================
+    const LEVELS = [
+      {
+        id: 1,
+        name: "Level 1: Whispering Grotto",
+        timeLimit: 90,
+        treasuresRequired: 3,
+        hasLives: false,
+        start: { x: 95, y: 315 },
+        exit: { x: 875, y: 315 },
+        prompts: [
+          "Move with WASD",
+          "Your lantern burns fuel, so watch the gauge",
+          "Hold SPACE to boost the light and reveal hidden things",
+          "Grab fuel canisters to keep exploring"
+        ],
+        walls: [
+          // Outer cavern border (below HUD)
+          { x: 0, y: 54, w: 960, h: 22 },
+          { x: 0, y: 578, w: 960, h: 22 },
+          { x: 0, y: 54, w: 22, h: 546 },
+          { x: 938, y: 54, w: 22, h: 546 },
+          // Winding tutorial partitions
+          { x: 220, y: 76, w: 28, h: 250 },
+          { x: 220, y: 415, w: 28, h: 163 },
+          { x: 440, y: 170, w: 28, h: 408 },
+          { x: 650, y: 76, w: 28, h: 310 },
+          { x: 650, y: 475, w: 28, h: 103 },
+          // Small alcove wall hiding a treasure
+          { x: 468, y: 170, w: 100, h: 24 }
+        ],
+        treasures: [
+          // 1. In plain sight along first corridor
+          { id: "t1", x: 145, y: 155, hidden: false },
+          // 2. Hidden in dark alcove needing boost to spot easily
+          { id: "t2", x: 525, y: 120, hidden: true },
+          // 3. Near a fuel canister in the lower-right bend
+          { id: "t3", x: 775, y: 515, hidden: false }
+        ],
+        fuels: [
+          { id: "f1", x: 345, y: 495, hidden: false },
+          { id: "f2", x: 555, y: 330, hidden: true },
+          { id: "f3", x: 745, y: 515, hidden: false }
+        ],
+        hazards: [
+          { kind: "spike", x: 345, y: 210, r: 14, hidden: false },
+          { kind: "spike", x: 555, y: 470, r: 14, hidden: true },
+          { kind: "spike", x: 775, y: 215, r: 14, hidden: false }
+        ]
+      },
+      {
+        id: 2,
+        name: "Level 2: Stalker's Abyss",
+        timeLimit: 120,
+        treasuresRequired: 4, // collect at least 4 of 5
+        hasLives: true,
+        start: { x: 85, y: 130 },
+        exit: { x: 880, y: 515 },
+        prompts: [
+          "Boost reveals hidden pits & stalactites—but draws bats!",
+          "Watch for shaking stalactites and dark-zone pits"
+        ],
+        walls: [
+          { x: 0, y: 54, w: 960, h: 22 },
+          { x: 0, y: 578, w: 960, h: 22 },
+          { x: 0, y: 54, w: 22, h: 546 },
+          { x: 938, y: 54, w: 22, h: 546 },
+          // Narrower maze-like cavern ribs
+          { x: 195, y: 76, w: 26, h: 260 },
+          { x: 195, y: 425, w: 26, h: 153 },
+          { x: 380, y: 185, w: 26, h: 393 },
+          { x: 380, y: 76, w: 26, h: 35 },
+          { x: 575, y: 76, w: 26, h: 270 },
+          { x: 575, y: 440, w: 26, h: 138 },
+          { x: 765, y: 195, w: 26, h: 383 }
+        ],
+        treasures: [
+          { id: "l2_t1", x: 115, y: 500, hidden: false },
+          { id: "l2_t2", x: 295, y: 125, hidden: true },
+          { id: "l2_t3", x: 485, y: 495, hidden: false },
+          { id: "l2_t4", x: 675, y: 135, hidden: true },
+          { id: "l2_t5", x: 865, y: 150, hidden: true }
+        ],
+        fuels: [
+          { id: "l2_f1", x: 295, y: 340, hidden: false },
+          { id: "l2_f2", x: 675, y: 355, hidden: true }
+        ],
+        hazards: [
+          // Dark-zone pits (invisible without boosted light)
+          { kind: "pit", x: 115, y: 310, r: CONFIG.pitRadius, hidden: true },
+          { kind: "pit", x: 485, y: 265, r: CONFIG.pitRadius, hidden: true },
+          { id: "l2_pit3", kind: "pit", x: 855, y: 335, r: CONFIG.pitRadius, hidden: true },
+          // Falling stalactites (timed drop + telegraph shake/dust when lit)
+          { kind: "stalactite", x: 295, y: 225, r: CONFIG.stalactiteRadius, period: 3.4, phase: 0.4, hidden: false },
+          { kind: "stalactite", x: 485, y: 385, r: CONFIG.stalactiteRadius, period: 3.8, phase: 1.7, hidden: false },
+          { kind: "stalactite", x: 675, y: 235, r: CONFIG.stalactiteRadius, period: 3.2, phase: 2.5, hidden: false },
+          // Cave bats (patrol when unboosted, swarm player when boosted)
+          {
+            kind: "bat",
+            x: 310, y: 480,
+            r: CONFIG.batRadius,
+            patrolPoints: [{ x: 255, y: 480 }, { x: 345, y: 480 }],
+            hidden: false
+          },
+          {
+            kind: "bat",
+            x: 500, y: 140,
+            r: CONFIG.batRadius,
+            patrolPoints: [{ x: 430, y: 135 }, { x: 545, y: 145 }],
+            hidden: false
+          },
+          {
+            kind: "bat",
+            x: 700, y: 495,
+            r: CONFIG.batRadius,
+            patrolPoints: [{ x: 625, y: 495 }, { x: 735, y: 495 }],
+            hidden: false
+          }
+        ]
+      }
+    ];
+
+    // ==================== ENTITIES & CLASSES ====================
+    class Player {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.r = CONFIG.playerRadius;
+        this.vx = 0;
+        this.vy = 0;
+        this.invulnTimer = 0;
+        this.facing = 0;
+      }
+
+      reset(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.invulnTimer = 0;
+      }
+
+      update(dt, input, walls) {
+        if (this.invulnTimer > 0) {
+          this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+        }
+
+        let mx = 0;
+        let my = 0;
+        if (input.up) my -= 1;
+        if (input.down) my += 1;
+        if (input.left) mx -= 1;
+        if (input.right) mx += 1;
+
+        if (mx !== 0 && my !== 0) {
+          const inv = 1 / Math.SQRT2;
+          mx *= inv;
+          my *= inv;
+        }
+
+        this.vx = mx * CONFIG.playerSpeed;
+        this.vy = my * CONFIG.playerSpeed;
+        if (mx !== 0 || my !== 0) {
+          this.facing = Math.atan2(my, mx);
+        }
+
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        for (const w of walls) {
+          circleRectResolve(this, w);
+        }
+      }
+
+      draw(ctx, timeSec) {
+        if (this.invulnTimer > 0 && Math.floor(timeSec * 16) % 2 === 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.45;
+        } else {
+          ctx.save();
+        }
+
+        // Cloak / body
+        ctx.fillStyle = "#3b82f6";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#93c5fd";
+        ctx.stroke();
+
+        // Hood / head
+        ctx.fillStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y - 2, this.r * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lantern held slightly forward
+        const lx = this.x + Math.cos(this.facing) * (this.r + 4);
+        const ly = this.y + Math.sin(this.facing) * (this.r + 4);
+        ctx.fillStyle = "#ffb703";
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    class Lantern {
+      constructor() {
+        this.fuel = CONFIG.maxFuel;
+        this.boosting = false;
+        this.currentRadius = CONFIG.baseLightRadius;
+      }
+
+      reset() {
+        this.fuel = CONFIG.maxFuel;
+        this.boosting = false;
+        this.currentRadius = CONFIG.baseLightRadius;
+      }
+
+      addFuel(amount) {
+        this.fuel = clamp(this.fuel + amount, 0, CONFIG.maxFuel);
+      }
+
+      update(dt, wantsBoost, nowSec, sound) {
+        this.boosting = wantsBoost && this.fuel > 0;
+
+        if (this.fuel > 0) {
+          const drainRate = this.boosting
+            ? CONFIG.baseFuelDrain * CONFIG.boostFuelMultiplier
+            : CONFIG.baseFuelDrain;
+          this.fuel = Math.max(0, this.fuel - drainRate * dt);
+          if (this.boosting) {
+            sound.boostPulse(nowSec);
+          }
+        }
+
+        let targetRadius;
+        if (this.fuel <= 0) {
+          targetRadius = CONFIG.zeroFuelGlowRadius;
+        } else {
+          const fuelRatio = this.fuel / CONFIG.maxFuel;
+          const shrinkFactor =
+            CONFIG.minFuelRadiusFactor + (1 - CONFIG.minFuelRadiusFactor) * fuelRatio;
+          targetRadius = CONFIG.baseLightRadius * shrinkFactor;
+          if (this.boosting) {
+            targetRadius *= CONFIG.boostRadiusMultiplier;
+          }
+        }
+
+        // Subtle flicker when below 25% fuel or boosting
+        let flicker = 0;
+        if (this.fuel > 0 && this.fuel < CONFIG.flickerThreshold) {
+          flicker = Math.sin(nowSec * 31) * 5 + Math.cos(nowSec * 47) * 3.5;
+        } else if (this.fuel > 0) {
+          flicker = Math.sin(nowSec * 11) * 1.5;
+        }
+
+        this.currentRadius += ((targetRadius + flicker) - this.currentRadius) * Math.min(1, dt * 14);
+      }
+
+      isPointLit(px, py, playerX, playerY) {
+        const d2 = distSq(px, py, playerX, playerY);
+        const r = this.currentRadius + 18;
+        return d2 <= r * r;
+      }
+    }
+
+    class Pickup {
+      constructor(data, kind) {
+        this.id = data.id;
+        this.kind = kind; // "treasure" | "fuel"
+        this.x = data.x;
+        this.y = data.y;
+        this.r = CONFIG.itemRadius;
+        this.hidden = Boolean(data.hidden);
+        this.revealed = !this.hidden;
+        this.collected = false;
+      }
+
+      checkReveal(boosting, lit, particles, sound, game) {
+        if (this.collected || this.revealed) return;
+        if (boosting && lit) {
+          this.revealed = true;
+          game.addScore(CONFIG.scoreBoostReveal);
+          game.spawnFloatingText(this.x, this.y - 16, `+${CONFIG.scoreBoostReveal} REVEALED`, "#67e8f9");
+          particles.burst(this.x, this.y, "#67e8f9", 10);
+          sound.revealSecret();
+        }
+      }
+
+      isVisible(boosting, lit) {
+        if (this.collected) return false;
+        if (!this.hidden || this.revealed) return lit;
+        // Hidden items require boost light to be seen
+        return boosting && lit;
+      }
+
+      draw(ctx, nowSec) {
+        const bob = Math.sin(nowSec * 4 + this.x * 0.03) * 2.5;
+        ctx.save();
+        ctx.translate(this.x, this.y + bob);
+
+        if (this.kind === "treasure") {
+          // Gleaming gem diamond
+          ctx.fillStyle = "#ffd166";
+          ctx.strokeStyle = "#fff3b0";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, -11);
+          ctx.lineTo(10, 0);
+          ctx.lineTo(0, 11);
+          ctx.lineTo(-10, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(255,255,255,0.65)";
+          ctx.beginPath();
+          ctx.arc(-3, -3, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Fuel canister
+          ctx.fillStyle = "#ff7b00";
+          ctx.strokeStyle = "#ffba08";
+          ctx.lineWidth = 2;
+          ctx.fillRect(-7, -9, 14, 18);
+          ctx.strokeRect(-7, -9, 14, 18);
+
+          ctx.fillStyle = "#ffe66d";
+          ctx.fillRect(-4, -3, 8, 5);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    class Hazard {
+      constructor(data) {
+        this.kind = data.kind; // "spike" | "pit" | "stalactite" | "bat"
+        this.x = data.x;
+        this.y = data.y;
+        this.originX = data.x;
+        this.originY = data.y;
+        this.r = data.r || 13;
+        this.hidden = Boolean(data.hidden);
+        this.revealed = !this.hidden;
+
+        // Stalactite state
+        this.period = data.period || CONFIG.stalactiteCycleDefault;
+        this.phase = data.phase || 0;
+        this.fallOffsetY = 0;
+        this.isFalling = false;
+        this.isTelegraphing = false;
+
+        // Bat state
+        this.patrolPoints = data.patrolPoints || [{ x: data.x - 40, y: data.y }, { x: data.x + 40, y: data.y }];
+        this.patrolIndex = 1;
+        this.wingPhase = Math.random() * Math.PI * 2;
+      }
+
+      checkReveal(boosting, lit, particles, sound, game) {
+        if (this.revealed) return;
+        if (boosting && lit) {
+          this.revealed = true;
+          game.addScore(CONFIG.scoreBoostReveal);
+          game.spawnFloatingText(this.x, this.y - 16, `+${CONFIG.scoreBoostReveal} HAZARD SPOTTED`, "#fda4af");
+          particles.burst(this.x, this.y, "#fb7185", 10);
+          sound.revealSecret();
+        }
+      }
+
+      isVisible(boosting, lit) {
+        if (this.kind === "pit") {
+          // Dark-zone pits are only visible when revealed by boosted light
+          return (boosting || this.revealed) && lit;
+        }
+        if (!this.hidden || this.revealed) return lit;
+        return boosting && lit;
+      }
+
+      update(dt, nowSec, player, lantern, walls, particles) {
+        if (this.kind === "stalactite") {
+          const cyclePos = ((nowSec + this.phase) % this.period + this.period) % this.period;
+          const telegraphStart = this.period - CONFIG.stalactiteTelegraphTime - 0.55;
+          const dropStart = this.period - 0.55;
+
+          this.isTelegraphing = cyclePos >= telegraphStart && cyclePos < dropStart;
+          this.isFalling = cyclePos >= dropStart;
+
+          if (this.isTelegraphing && lantern.isPointLit(this.x, this.y, player.x, player.y)) {
+            if (Math.random() < 0.35) {
+              particles.spawnDust(this.x + (Math.random() - 0.5) * 14, this.y + 6);
+            }
+          }
+
+          if (this.isFalling) {
+            this.fallOffsetY += CONFIG.stalactiteFallSpeed * dt;
+            if (this.fallOffsetY > 68) {
+              this.fallOffsetY = 68;
+            }
+          } else {
+            this.fallOffsetY = 0;
+          }
+        } else if (this.kind === "bat") {
+          this.wingPhase += dt * 18;
+          const dPlayer = Math.hypot(player.x - this.x, player.y - this.y);
+          const swarmActive = lantern.boosting && lantern.fuel > 0 && dPlayer <= CONFIG.batDetectRadius;
+
+          let targetX;
+          let targetY;
+          let speed;
+
+          if (swarmActive) {
+            targetX = player.x;
+            targetY = player.y;
+            speed = CONFIG.batSwarmSpeed;
+          } else {
+            const pt = this.patrolPoints[this.patrolIndex];
+            targetX = pt.x;
+            targetY = pt.y;
+            speed = CONFIG.batPatrolSpeed;
+            if (Math.hypot(targetX - this.x, targetY - this.y) < 8) {
+              this.patrolIndex = (this.patrolIndex + 1) % this.patrolPoints.length;
+            }
+          }
+
+          const dx = targetX - this.x;
+          const dy = targetY - this.y;
+          const len = Math.hypot(dx, dy) || 1;
+          this.x += (dx / len) * speed * dt;
+          this.y += (dy / len) * speed * dt;
+
+          for (const w of walls) {
+            circleRectResolve(this, w);
+          }
+        }
+      }
+
+      hitsPlayer(player) {
+        if (this.kind === "stalactite") {
+          // Only dangerous while falling or in telegraph/impact zone near ground
+          if (!this.isFalling && this.fallOffsetY < 10) return false;
+          return circleCircleCollide(player.x, player.y, player.r * 0.8, this.x, this.y + this.fallOffsetY, this.r * 0.85);
+        }
+        if (this.kind === "pit") {
+          return circleCircleCollide(player.x, player.y, player.r * 0.65, this.x, this.y, this.r * 0.85);
+        }
+        return circleCircleCollide(player.x, player.y, player.r * 0.8, this.x, this.y, this.r * 0.85);
+      }
+
+      draw(ctx, nowSec, isLit) {
+        ctx.save();
+
+        if (this.kind === "spike") {
+          ctx.translate(this.x, this.y);
+          ctx.fillStyle = "#94a3b8";
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1.5;
+          for (let i = -1; i <= 1; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * 7 - 5, 6);
+            ctx.lineTo(i * 7, -9);
+            ctx.lineTo(i * 7 + 5, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (this.kind === "pit") {
+          ctx.translate(this.x, this.y);
+          const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, this.r);
+          grad.addColorStop(0, "#000000");
+          grad.addColorStop(0.75, "#090412");
+          grad.addColorStop(1, "#7f1d1d");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else if (this.kind === "stalactite") {
+          const shakeX = (this.isTelegraphing && isLit) ? Math.sin(nowSec * 55) * 4 : 0;
+          ctx.translate(this.x + shakeX, this.y + this.fallOffsetY);
+
+          ctx.fillStyle = this.isFalling ? "#f87171" : "#64748b";
+          ctx.strokeStyle = this.isTelegraphing && isLit ? "#fbbf24" : "#cbd5e1";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-11, -10);
+          ctx.lineTo(11, -10);
+          ctx.lineTo(0, 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (this.kind === "bat") {
+          ctx.translate(this.x, this.y);
+          const wingY = Math.sin(this.wingPhase) * 8;
+          ctx.fillStyle = "#a855f7";
+          ctx.strokeStyle = "#e9d5ff";
+          ctx.lineWidth = 1.5;
+
+          // Left & right wings
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(-11, -10 + wingY, -16, wingY);
+          ctx.quadraticCurveTo(-8, 5, 0, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(11, -10 + wingY, 16, wingY);
+          ctx.quadraticCurveTo(8, 5, 0, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Body & eyes
+          ctx.fillStyle = "#581c87";
+          ctx.beginPath();
+          ctx.arc(0, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ff4d6d";
+          ctx.fillRect(-3, -2, 2, 2);
+          ctx.fillRect(1, -2, 2, 2);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // ==================== PARTICLES & FLOATING TEXT ====================
+    class ParticleSystem {
+      constructor() {
+        this.particles = [];
+        this.texts = [];
+      }
+
+      clear() {
+        this.particles = [];
+        this.texts = [];
+      }
+
+      burst(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 30 + Math.random() * 85;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color,
+            size: 2.5 + Math.random() * 2.5
+          });
+        }
+      }
+
+      spawnDust(x, y) {
+        this.particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 25,
+          vy: 15 + Math.random() * 35,
+          life: 0.4,
+          maxLife: 0.4,
+          color: "#cbd5e1",
+          size: 2 + Math.random() * 2
+        });
+      }
+
+      spawnAmbientEmber(x, y) {
+        this.particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 16,
+          vy: -14 - Math.random() * 20,
+          life: 0.8 + Math.random() * 0.5,
+          maxLife: 1.3,
+          color: Math.random() < 0.6 ? "#ff9e3d" : "#ffd166",
+          size: 1.8 + Math.random() * 1.8
+        });
+      }
+
+      addText(x, y, text, color = "#ffd166") {
+        this.texts.push({ x, y, text, color, life: 1.0 });
+      }
+
+      update(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const t = this.texts[i];
+          t.y -= 28 * dt;
+          t.life -= dt;
+          if (t.life <= 0) this.texts.splice(i, 1);
+        }
+      }
+
+      draw(ctx) {
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const t of this.texts) {
+          ctx.save();
+          ctx.globalAlpha = clamp(t.life, 0, 1);
+          ctx.font = "700 12px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.text, t.x, t.y);
+          ctx.restore();
+        }
+      }
+    }
+
+    // ==================== HUD RENDERER ====================
+    class HUD {
+      draw(ctx, game) {
+        const w = CONFIG.canvasWidth;
+        const h = CONFIG.hudHeight;
+
+        // Top HUD bar background
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 11, 24, 0.94)";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(148, 163, 255, 0.2)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(w, h);
+        ctx.stroke();
+
+        // 1. Fuel Gauge (shifts green -> yellow -> red)
+        const fuelPct = clamp(game.lantern.fuel / CONFIG.maxFuel, 0, 1);
+        let barColor = "#38e58d";
+        if (fuelPct <= 0.25) barColor = "#ff4d6d";
+        else if (fuelPct <= 0.55) barColor = "#ffd166";
+
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "left";
+        ctx.fillText("LANTERN FUEL", 18, 18);
+
+        ctx.fillStyle = "#1e2545";
+        ctx.fillRect(18, 24, 170, 16);
+
+        ctx.fillStyle = barColor;
+        ctx.fillRect(18, 24, 170 * fuelPct, 16);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.strokeRect(18, 24, 170, 16);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText(`${Math.ceil(game.lantern.fuel)}%${game.lantern.boosting ? " (BOOST)" : ""}`, 25, 36);
+
+        // 2. Score
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText("SCORE", 215, 18);
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "800 17px system-ui, sans-serif";
+        ctx.fillText(String(game.score), 215, 38);
+
+        // 3. Countdown Timer
+        const timeLeft = Math.max(0, game.timeRemaining);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText("TIME", 315, 18);
+        ctx.fillStyle = timeLeft <= 15 ? "#ff4d6d" : "#eef2ff";
+        ctx.font = "800 17px system-ui, sans-serif";
+        ctx.fillText(`${timeLeft.toFixed(1)}s`, 315, 38);
+
+        // 4. Treasure Counter
+        const collectedCount = game.treasures.filter(t => t.collected).length;
+        const totalCount = game.treasures.length;
+        const reqCount = game.levelData.treasuresRequired;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText(game.levelData.id === 2 ? `TREASURES (MIN ${reqCount})` : "TREASURES", 405, 18);
+        ctx.fillStyle = collectedCount >= reqCount ? "#38e58d" : "#ffd166";
+        ctx.font = "800 17px system-ui, sans-serif";
+        ctx.fillText(`${collectedCount}/${totalCount}`, 405, 38);
+
+        // 5. Lives (Level 2)
+        if (game.levelData.hasLives) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "700 11px system-ui, sans-serif";
+          ctx.fillText("LIVES", 545, 18);
+          ctx.fillStyle = game.lives <= 1 ? "#ff4d6d" : "#fb7185";
+          ctx.font = "800 16px system-ui, sans-serif";
+          ctx.fillText("♥".repeat(Math.max(0, game.lives)) || "0", 545, 38);
+        }
+
+        // 6. Level Label (right side)
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText("SECTOR", w - 18, 18);
+        ctx.fillStyle = "#93c5fd";
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.fillText(game.levelData.name, w - 18, 37);
+
+        ctx.restore();
+      }
+    }
+
+    // ==================== GAME MANAGER (STATE MACHINE) ====================
+    class GameManager {
+      constructor() {
+        this.canvas = document.getElementById("gameCanvas");
+        this.ctx = this.canvas.getContext("2d");
+
+        // Offscreen darkness mask canvas
+        this.darkCanvas = document.createElement("canvas");
+        this.darkCanvas.width = CONFIG.canvasWidth;
+        this.darkCanvas.height = CONFIG.canvasHeight;
+        this.darkCtx = this.darkCanvas.getContext("2d");
+
+        this.sound = new SoundEngine();
+        this.hud = new HUD();
+        this.particles = new ParticleSystem();
+
+        this.state = "TITLE"; // "TITLE" | "PLAYING" | "LEVEL_COMPLETE" | "WIN" | "LOSE"
+        this.levelIndex = 0;
+        this.levelData = LEVELS[0];
+
+        this.score = 0;
+        this.lastLevelBonus = 0;
+        this.lives = CONFIG.level2Lives;
+        this.timeRemaining = this.levelData.timeLimit;
+        this.shakeTimer = 0;
+        this.nowSec = 0;
+        this.lastFrameTime = null;
+
+        this.player = new Player(this.levelData.start.x, this.levelData.start.y);
+        this.lantern = new Lantern();
+        this.treasures = [];
+        this.fuels = [];
+        this.hazards = [];
+        this.exitOpen = false;
+
+        // Level 1 sequential tutorial prompt state
+        this.promptIndex = 0;
+        this.promptTimer = 0;
+        this.promptSequenceDone = false;
+
+        this.input = {
+          up: false,
+          down: false,
+          left: false,
+          right: false,
+          boost: false
+        };
+
+        this.bindUI();
+        this.bindInput();
+        this.loadLevel(0, false);
+        this.setOverlay("TITLE");
+        requestAnimationFrame((ts) => this.loop(ts));
+      }
+
+      bindUI() {
+        document.getElementById("startBtn").addEventListener("click", () => {
+          this.sound.unlock();
+          this.startNewGame();
+        });
+
+        document.getElementById("nextLevelBtn").addEventListener("click", () => {
+          this.sound.unlock();
+          if (this.levelIndex + 1 < LEVELS.length) {
+            this.loadLevel(this.levelIndex + 1, false);
+            this.state = "PLAYING";
+            this.setOverlay(null);
+          }
+        });
+
+        document.getElementById("playAgainBtn").addEventListener("click", () => {
+          this.sound.unlock();
+          this.startNewGame();
+        });
+
+        document.getElementById("retryBtn").addEventListener("click", () => {
+          this.sound.unlock();
+          this.restartCurrentLevel();
+        });
+
+        document.getElementById("restartBtn").addEventListener("click", () => {
+          this.sound.unlock();
+          this.startNewGame();
+        });
+
+        document.getElementById("muteBtn").addEventListener("click", (e) => {
+          this.sound.unlock();
+          const muted = this.sound.toggleMute();
+          e.target.textContent = muted ? "Sound: OFF" : "Sound: ON";
+        });
+      }
+
+      bindInput() {
+        const setKey = (code, pressed) => {
+          if (code === "KeyW" || code === "ArrowUp") this.input.up = pressed;
+          if (code === "KeyS" || code === "ArrowDown") this.input.down = pressed;
+          if (code === "KeyA" || code === "ArrowLeft") this.input.left = pressed;
+          if (code === "KeyD" || code === "ArrowRight") this.input.right = pressed;
+          if (code === "Space" || code === "ShiftLeft" || code === "ShiftRight") {
+            this.input.boost = pressed;
+          }
+        };
+
+        window.addEventListener("keydown", (e) => {
+          if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+            e.preventDefault();
+          }
+          this.sound.unlock();
+          if (e.code === "KeyR") {
+            this.startNewGame();
+            return;
+          }
+          setKey(e.code, true);
+        });
+
+        window.addEventListener("keyup", (e) => {
+          setKey(e.code, false);
+        });
+
+        // Touch buttons
+        document.querySelectorAll(".touch-btn").forEach((btn) => {
+          const code = btn.getAttribute("data-key");
+          const onDown = (e) => {
+            e.preventDefault();
+            this.sound.unlock();
+            btn.classList.add("active");
+            setKey(code, true);
+          };
+          const onUp = (e) => {
+            e.preventDefault();
+            btn.classList.remove("active");
+            setKey(code, false);
+          };
+          btn.addEventListener("pointerdown", onDown);
+          btn.addEventListener("pointerup", onUp);
+          btn.addEventListener("pointercancel", onUp);
+          btn.addEventListener("pointerleave", onUp);
+        });
+      }
+
+      setOverlay(mode) {
+        document.querySelectorAll(".overlay-screen").forEach(el => el.classList.remove("active"));
+        if (mode === "TITLE") document.getElementById("titleScreen").classList.add("active");
+        if (mode === "LEVEL_COMPLETE") document.getElementById("levelCompleteScreen").classList.add("active");
+        if (mode === "WIN") document.getElementById("winScreen").classList.add("active");
+        if (mode === "LOSE") document.getElementById("loseScreen").classList.add("active");
+      }
+
+      startNewGame() {
+        this.score = 0;
+        this.lastLevelBonus = 0;
+        this.loadLevel(0, true);
+        this.state = "PLAYING";
+        this.setOverlay(null);
+      }
+
+      restartCurrentLevel() {
+        this.loadLevel(this.levelIndex, true);
+        this.state = "PLAYING";
+        this.setOverlay(null);
+      }
+
+      loadLevel(idx, fullResetScore) {
+        if (fullResetScore) {
+          this.score = 0;
+          this.lastLevelBonus = 0;
+        }
+        this.levelIndex = idx;
+        this.levelData = LEVELS[idx];
+        this.timeRemaining = this.levelData.timeLimit;
+        this.lives = CONFIG.level2Lives;
+        this.shakeTimer = 0;
+        this.exitOpen = false;
+
+        this.player.reset(this.levelData.start.x, this.levelData.start.y);
+        this.lantern.reset();
+        this.particles.clear();
+
+        this.treasures = this.levelData.treasures.map(t => new Pickup(t, "treasure"));
+        this.fuels = this.levelData.fuels.map(f => new Pickup(f, "fuel"));
+        this.hazards = this.levelData.hazards.map(h => new Hazard(h));
+
+        this.promptIndex = 0;
+        this.promptTimer = 0;
+        this.promptSequenceDone = false;
+      }
+
+      addScore(pts) {
+        this.score += pts;
+      }
+
+      spawnFloatingText(x, y, text, color) {
+        this.particles.addText(x, y, text, color);
+      }
+
+      triggerLose(reason) {
+        if (this.state !== "PLAYING") return;
+        this.state = "LOSE";
+        this.sound.lose();
+        document.getElementById("loseReasonText").textContent = reason;
+        document.getElementById("loseBreakdown").innerHTML = `
+          <div class="breakdown-row"><span>Level Reached</span><strong>${this.levelData.name}</strong></div>
+          <div class="breakdown-row"><span>Treasures Collected</span><strong>${this.treasures.filter(t => t.collected).length} / ${this.treasures.length}</strong></div>
+          <div class="breakdown-row"><span>Final Score</span><strong>${this.score}</strong></div>
+        `;
+        this.setOverlay("LOSE");
+      }
+
+      handleLevelClear() {
+        const bonus = Math.max(0, Math.floor(this.timeRemaining) * CONFIG.timeBonusPerSec);
+        this.score += bonus;
+        this.lastLevelBonus = bonus;
+
+        const collectedCount = this.treasures.filter(t => t.collected).length;
+
+        if (this.levelIndex + 1 < LEVELS.length) {
+          this.state = "LEVEL_COMPLETE";
+          this.sound.win();
+          document.getElementById("lvlCompleteSub").textContent =
+            `${this.levelData.name} complete! Deeper caverns await with bats, stalactites, and pits.`;
+          document.getElementById("lvlCompleteBreakdown").innerHTML = `
+            <div class="breakdown-row"><span>Treasures Collected</span><strong>${collectedCount} / ${this.treasures.length}</strong></div>
+            <div class="breakdown-row"><span>Time Remaining</span><strong>${this.timeRemaining.toFixed(1)}s</strong></div>
+            <div class="breakdown-row"><span>Time Bonus (+${CONFIG.timeBonusPerSec}/s)</span><strong>+${bonus}</strong></div>
+            <div class="breakdown-row"><span>Total Score</span><strong>${this.score}</strong></div>
+          `;
+          this.setOverlay("LEVEL_COMPLETE");
+        } else {
+          this.state = "WIN";
+          this.sound.win();
+          document.getElementById("winBreakdown").innerHTML = `
+            <div class="breakdown-row"><span>Final Level Treasures</span><strong>${collectedCount} / ${this.treasures.length}</strong></div>
+            <div class="breakdown-row"><span>Time Remaining</span><strong>${this.timeRemaining.toFixed(1)}s</strong></div>
+            <div class="breakdown-row"><span>Final Time Bonus</span><strong>+${bonus}</strong></div>
+            <div class="breakdown-row"><span>Final Score</span><strong>${this.score}</strong></div>
+          `;
+          this.setOverlay("WIN");
+        }
+      }
+
+      damagePlayer(hazardKind) {
+        if (this.player.invulnTimer > 0) return;
+
+        this.shakeTimer = CONFIG.screenShakeDuration;
+        this.player.invulnTimer = CONFIG.invulnDuration;
+        this.particles.burst(this.player.x, this.player.y, "#ff4d6d", 16);
+        this.sound.hit();
+
+        // At 0 fuel, touching any hazard extinguishes the run immediately
+        if (this.lantern.fuel <= 0) {
+          this.triggerLose(`Out of lantern fuel and struck by a ${hazardKind}!`);
+          return;
+        }
+
+        if (this.levelData.hasLives) {
+          this.lives -= 1;
+          this.spawnFloatingText(this.player.x, this.player.y - 20, "-1 LIFE", "#ff4d6d");
+          if (this.lives <= 0) {
+            this.triggerLose(`Hit by ${hazardKind} too many times (0 lives remaining).`);
+          }
+        } else {
+          // Level 1: spike knockback / fuel penalty
+          this.lantern.addFuel(-12);
+          this.spawnFloatingText(this.player.x, this.player.y - 20, "SPIKE! -12 FUEL", "#ff4d6d");
+        }
+      }
+
+      update(dt) {
+        this.nowSec += dt;
+        if (this.state !== "PLAYING") return;
+
+        if (this.shakeTimer > 0) {
+          this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+        }
+
+        // Countdown timer
+        this.timeRemaining -= dt;
+        if (this.timeRemaining <= 0) {
+          this.timeRemaining = 0;
+          this.triggerLose("Time expired before reaching the exit!");
+          return;
+        }
+
+        // Update lantern & player
+        this.lantern.update(dt, this.input.boost, this.nowSec, this.sound);
+        this.player.update(dt, this.input, this.levelData.walls);
+
+        // Ambient lantern embers
+        if (this.lantern.fuel > 0 && Math.random() < (this.lantern.boosting ? 0.55 : 0.22)) {
+          this.particles.spawnAmbientEmber(
+            this.player.x + (Math.random() - 0.5) * 28,
+            this.player.y + (Math.random() - 0.5) * 28
+          );
+        }
+
+        // Sequential tutorial prompts on Level 1
+        if (this.levelData.prompts && !this.promptSequenceDone) {
+          this.promptTimer += dt;
+          if (this.promptTimer >= 4.2) {
+            this.promptTimer = 0;
+            this.promptIndex += 1;
+            if (this.promptIndex >= this.levelData.prompts.length) {
+              this.promptSequenceDone = true;
+            }
+          }
+        }
+
+        // Treasures pickup & boost reveal
+        for (const t of this.treasures) {
+          if (t.collected) continue;
+          const lit = this.lantern.isPointLit(t.x, t.y, this.player.x, this.player.y);
+          t.checkReveal(this.lantern.boosting, lit, this.particles, this.sound, this);
+          if (circleCircleCollide(this.player.x, this.player.y, this.player.r, t.x, t.y, t.r)) {
+            t.collected = true;
+            this.addScore(CONFIG.scoreTreasure);
+            this.spawnFloatingText(t.x, t.y - 14, `+${CONFIG.scoreTreasure}`, "#ffd166");
+            this.particles.burst(t.x, t.y, "#ffd166", 14);
+            this.sound.pickupTreasure();
+          }
+        }
+
+        // Fuel canisters pickup & boost reveal
+        for (const f of this.fuels) {
+          if (f.collected) continue;
+          const lit = this.lantern.isPointLit(f.x, f.y, this.player.x, this.player.y);
+          f.checkReveal(this.lantern.boosting, lit, this.particles, this.sound, this);
+          if (circleCircleCollide(this.player.x, this.player.y, this.player.r, f.x, f.y, f.r)) {
+            f.collected = true;
+            this.lantern.addFuel(CONFIG.fuelPickupAmount);
+            this.addScore(CONFIG.scoreFuel);
+            this.spawnFloatingText(f.x, f.y - 14, `+${CONFIG.fuelPickupAmount} FUEL`, "#38e58d");
+            this.particles.burst(f.x, f.y, "#38e58d", 12);
+            this.sound.pickupFuel();
+          }
+        }
+
+        // Hazards update, reveal, and collision
+        for (const h of this.hazards) {
+          h.update(dt, this.nowSec, this.player, this.lantern, this.levelData.walls, this.particles);
+          const lit = this.lantern.isPointLit(h.x, h.y, this.player.x, this.player.y);
+          h.checkReveal(this.lantern.boosting, lit, this.particles, this.sound, this);
+          if (h.hitsPlayer(this.player)) {
+            this.damagePlayer(h.kind);
+            if (this.state !== "PLAYING") return;
+          }
+        }
+
+        // Check exit readiness
+        const collectedCount = this.treasures.filter(t => t.collected).length;
+        this.exitOpen = collectedCount >= this.levelData.treasuresRequired;
+
+        const exitPos = this.levelData.exit;
+        if (
+          this.exitOpen &&
+          circleCircleCollide(this.player.x, this.player.y, this.player.r, exitPos.x, exitPos.y, CONFIG.exitRadius)
+        ) {
+          this.handleLevelClear();
+        }
+
+        this.particles.update(dt);
+      }
+
+      drawWorld(ctx) {
+        const w = CONFIG.canvasWidth;
+        const h = CONFIG.canvasHeight;
+
+        // Deep cavern floor gradient
+        const floorGrad = ctx.createLinearGradient(0, CONFIG.hudHeight, 0, h);
+        floorGrad.addColorStop(0, "#121736");
+        floorGrad.addColorStop(0.5, "#0e1229");
+        floorGrad.addColorStop(1, "#090c1c");
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, CONFIG.hudHeight, w, h - CONFIG.hudHeight);
+
+        // Subtle stone grid texture
+        ctx.strokeStyle = "rgba(120, 145, 255, 0.045)";
+        ctx.lineWidth = 1;
+        for (let gx = 40; gx < w; gx += 40) {
+          ctx.beginPath();
+          ctx.moveTo(gx, CONFIG.hudHeight);
+          ctx.lineTo(gx, h);
+          ctx.stroke();
+        }
+        for (let gy = CONFIG.hudHeight + 40; gy < h; gy += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy);
+          ctx.stroke();
+        }
+
+        // Exit portal / door
+        const ex = this.levelData.exit.x;
+        const ey = this.levelData.exit.y;
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = this.exitOpen ? "rgba(56, 229, 141, 0.22)" : "rgba(100, 116, 139, 0.16)";
+        ctx.strokeStyle = this.exitOpen ? "#38e58d" : "#64748b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, CONFIG.exitRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "700 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = this.exitOpen ? "#38e58d" : "#94a3b8";
+        ctx.fillText(this.exitOpen ? "EXIT" : "LOCKED", 0, 4);
+        ctx.restore();
+
+        // Walls
+        for (const wall of this.levelData.walls) {
+          ctx.save();
+          ctx.fillStyle = "#1d2447";
+          ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+          ctx.strokeStyle = "#37437a";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(wall.x + 0.5, wall.y + 0.5, wall.w - 1, wall.h - 1);
+          ctx.restore();
+        }
+
+        // Pits first (floor level)
+        for (const hzd of this.hazards) {
+          if (hzd.kind !== "pit") continue;
+          const lit = this.lantern.isPointLit(hzd.x, hzd.y, this.player.x, this.player.y);
+          if (hzd.isVisible(this.lantern.boosting, lit)) {
+            hzd.draw(ctx, this.nowSec, lit);
+          }
+        }
+
+        // Pickups
+        for (const item of [...this.treasures, ...this.fuels]) {
+          const lit = this.lantern.isPointLit(item.x, item.y, this.player.x, this.player.y);
+          if (item.isVisible(this.lantern.boosting, lit)) {
+            item.draw(ctx, this.nowSec);
+          }
+        }
+
+        // Spikes, stalactites, bats
+        for (const hzd of this.hazards) {
+          if (hzd.kind === "pit") continue;
+          const lit = this.lantern.isPointLit(hzd.x, hzd.y, this.player.x, this.player.y);
+          if (hzd.isVisible(this.lantern.boosting, lit)) {
+            hzd.draw(ctx, this.nowSec, lit);
+          }
+        }
+
+        // Player
+        this.player.draw(ctx, this.nowSec);
+
+        // Particles & floating text
+        this.particles.draw(ctx);
+      }
+
+      drawLightMask(ctx) {
+        const w = CONFIG.canvasWidth;
+        const h = CONFIG.canvasHeight;
+        const dctx = this.darkCtx;
+
+        dctx.save();
+        dctx.globalCompositeOperation = "source-over";
+        dctx.clearRect(0, 0, w, h);
+
+        // Dark cave overlay below HUD
+        dctx.fillStyle = "rgba(3, 4, 12, 0.95)";
+        dctx.fillRect(0, CONFIG.hudHeight, w, h - CONFIG.hudHeight);
+
+        // Punch circular lantern hole
+        const px = this.player.x;
+        const py = this.player.y;
+        const r = Math.max(12, this.lantern.currentRadius);
+
+        dctx.globalCompositeOperation = "destination-out";
+        const grad = dctx.createRadialGradient(px, py, r * 0.15, px, py, r);
+        grad.addColorStop(0, "rgba(0, 0, 0, 1)");
+        grad.addColorStop(0.68, "rgba(0, 0, 0, 0.85)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        dctx.fillStyle = grad;
+        dctx.beginPath();
+        dctx.arc(px, py, r, 0, Math.PI * 2);
+        dctx.fill();
+        dctx.restore();
+
+        ctx.drawImage(this.darkCanvas, 0, 0);
+
+        // Warm amber lantern tint over the illuminated circle
+        ctx.save();
+        const warmGrad = ctx.createRadialGradient(px, py, 4, px, py, r);
+        if (this.lantern.fuel <= 0) {
+          warmGrad.addColorStop(0, "rgba(255, 90, 50, 0.14)");
+          warmGrad.addColorStop(1, "rgba(255, 90, 50, 0)");
+        } else {
+          warmGrad.addColorStop(0, "rgba(255, 195, 95, 0.16)");
+          warmGrad.addColorStop(0.65, "rgba(255, 145, 45, 0.07)");
+          warmGrad.addColorStop(1, "rgba(255, 120, 30, 0)");
+        }
+        ctx.fillStyle = warmGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawTutorialPrompt(ctx) {
+        if (this.state !== "PLAYING" || !this.levelData.prompts || this.promptSequenceDone) return;
+        const text = this.levelData.prompts[this.promptIndex];
+        if (!text) return;
+
+        ctx.save();
+        const boxW = 460;
+        const boxH = 36;
+        const bx = (CONFIG.canvasWidth - boxW) / 2;
+        const by = CONFIG.canvasHeight - 54;
+
+        ctx.fillStyle = "rgba(11, 15, 34, 0.9)";
+        ctx.strokeStyle = "rgba(255, 180, 90, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffe66d";
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `(${this.promptIndex + 1}/${this.levelData.prompts.length}) ${text}`,
+          CONFIG.canvasWidth / 2,
+          by + 22
+        );
+        ctx.restore();
+      }
+
+      render() {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.clearRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
+
+        if (this.shakeTimer > 0) {
+          const mag = CONFIG.screenShakeMagnitude * (this.shakeTimer / CONFIG.screenShakeDuration);
+          ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        }
+
+        this.drawWorld(ctx);
+        this.drawLightMask(ctx);
+        this.drawTutorialPrompt(ctx);
+        this.hud.draw(ctx, this);
+
+        ctx.restore();
+      }
+
+      loop(timestamp) {
+        if (this.lastFrameTime === null) this.lastFrameTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - this.lastFrameTime) / 1000);
+        this.lastFrameTime = timestamp;
+
+        this.update(dt);
+        this.render();
+
+        requestAnimationFrame((ts) => this.loop(ts));
+      }
+    }
+
+    // Boot game immediately
+    window.addEventListener("DOMContentLoaded", () => {
+      new GameManager();
+    });
+  })();
+  </script>
+</body>
+</html>
